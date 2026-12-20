@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pondy Pedal Pals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3d4a2a">
+<style>
+:root{--bg:#f6f4ee;--sf:#fff;--ink:#1f2a1c;--mu:#6b7366;--ln:#dcd8cb;--br:#3d4a2a;--ac:#e4572e;--bl:#1d4ed8;--ok:#2f8f4e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#14180f;--sf:#1e241a;--ink:#eef0e6;--mu:#9aa393;--ln:#363d30;--br:#2a331c;--ac:#ff7a52;--bl:#7ea2ff;--ok:#5fcf85}}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS",system-ui,sans-serif;max-width:480px;min-height:100vh}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--br);color:#fff;display:flex;align-items:center;gap:8px;padding:12px 14px}header h1{font-size:18px;margin:0;flex:1}
+button{font:inherit;cursor:pointer}.ic{background:none;border:0;color:inherit;font-size:24px;padding:4px 8px}
+main{padding:14px 16px 96px}h2{font-size:20px;margin:18px 0 10px}.mu{color:var(--mu);font-size:14px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin-bottom:14px}.bd{padding:12px 16px 16px}.bd h3{margin:0 0 4px;font-size:18px}
+.bn{padding:22px 18px;color:#fff;background:linear-gradient(135deg,#17365c,#243b1a 70%)}.bn.past{background:linear-gradient(135deg,#444c3a,#2a331c)}.bn b{font-size:28px;line-height:1.05;display:block;font-style:italic}.bn span{display:inline-block;margin-top:10px;background:#f5c518;color:#222;padding:3px 10px;border-radius:4px;font-weight:700;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.pr{border:2px solid var(--ac);color:var(--ac);border-radius:999px;padding:6px 14px;font-weight:700}
+.btn{border:2px solid var(--bl);color:var(--bl);background:none;border-radius:999px;padding:7px 18px;font-weight:700}.btn.f{background:var(--bl);color:#fff}.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.s{padding:3px 12px;font-size:14px}.btn:disabled{opacity:.5}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--sf);border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:8px 0 10px;font-size:12px}nav button i{display:block;font-style:normal;font-size:22px}nav button.on{color:var(--br);font-weight:700}@media (prefers-color-scheme:dark){nav button.on{color:var(--ink)}}
+.lb{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--ln)}.lb:last-child{border:0}.pos{width:26px;font-weight:700;color:var(--mu)}.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.me{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.bar{height:10px;background:var(--ln);border-radius:6px;overflow:hidden;margin-top:8px}.bar div{height:100%;background:var(--ok)}
+input,select{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);margin-top:6px}label{display:block;margin-top:12px;font-size:14px;color:var(--mu)}
+.dr{position:fixed;inset:0;z-index:20;display:none}.dr.open{display:block}.sc{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.pn{position:absolute;left:0;top:0;bottom:0;width:86%;max-width:400px;background:var(--bg);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}
+.tt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90%}.tt.show{opacity:1}
+.login{max-width:360px;margin:12vh auto 0;padding:0 24px;text-align:center}.login .logo{font-size:56px}
+</style>
+</head>
+<body>
+<div id="app"></div><div class="tt" id="tt"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== FILL THESE IN (see README: Supabase URL + anon key, Strava client ID) ======
+var SUPABASE_URL="https://YOUR_PROJECT_ID.supabase.co",SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY",STRAVA_CLIENT_ID="YOUR_STRAVA_CLIENT_ID";
+// ===================================================================================
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),me=null,prof=null,tab="home",drawer=false,evSel=null,loginStep=0,loginEmail="";
+var tabs=[["home","🏠","Home"],["rank","📊","Ranking"],["act","📝","Activity"],["ev","📅","My events"],["gal","🖼️","Gallery"]];
+var $=function(i){return document.getElementById(i)},today=function(){return new Date().toISOString().slice(0,10)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t){var e=$("tt");e.textContent=t;e.classList.add("show");setTimeout(function(){e.classList.remove("show")},2600)}
+function fmt(d){return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+function cur(e){return e.end_date>=today()}
+function card(e,joined){var c=cur(e);return'<div class="card"><div class="bn'+(c?"":" past")+'"><b>'+esc(e.tagline||e.title)+'</b><span>'+esc(e.goal_km)+' km goal</span></div><div class="bd"><h3>'+esc(e.title)+'</h3><div class="mu">📅 '+fmt(e.start_date)+' to '+fmt(e.end_date)+'</div><div class="row"><span class="pr">₹'+esc(e.fee)+' onwards</span>'+(c?'<button class="btn'+(joined?" ok":"")+'" data-reg="'+e.id+'">'+(joined?"Registered ✓":"Register now")+'</button>':'<span class="mu">Ended</span>')+'</div></div></div>'}
+async function events(){return(await sb.from("events").select("*").order("start_date",{ascending:false})).data||[]}
+async function myRegs(){return new Set(((await sb.from("registrations").select("event_id").eq("user_id",me.id)).data||[]).map(function(r){return r.event_id}))}
+async function view(){var h="",E,R;
+if(tab=="home"){E=await events();R=await myRegs();var c=E.filter(cur),p=E.filter(function(e){return!cur(e)});
+h+="<h2>Current events</h2>"+(c.length?c.map(function(e){return card(e,R.has(e.id))}).join(""):'<p class="mu">No events open right now.</p>')+(p.length?"<h2>Past events</h2>"+p.map(function(e){return card(e,R.has(e.id))}).join(""):"")}
+if(tab=="ev"){E=await events();R=await myRegs();var m=E.filter(function(e){return R.has(e.id)});h+="<h2>My events</h2>"+(m.length?m.map(function(e){return card(e,true)}).join(""):'<p class="mu">You have not registered yet. Open Home and tap Register now.</p>')}
+if(tab=="rank"){E=await events();var e=E.find(function(x){return x.id==evSel})||E.find(cur)||E[0];if(!e)return'<p class="mu">No events yet.</p>';evSel=e.id;
+var L=(await sb.rpc("get_leaderboard",{p_event:e.id})).data||[];
+h+='<h2>Leaderboard</h2><select id="evsel">'+E.map(function(x){return'<option value="'+x.id+'"'+(x.id==e.id?" selected":"")+'>'+esc(x.title)+'</option>'}).join("")+'</select><div class="card" style="margin-top:12px">'+(L.length?L.map(function(r,i){return'<div class="lb'+(r.user_id==me.id?" me":"")+'"><span class="pos">'+(i+1)+'</span><span class="n">'+esc(r.name)+(r.user_id==me.id?" (you)":"")+'<div class="mu">Rider '+r.rider_no+'</div></span><b>'+r.km+' km</b></div>'}).join(""):'<div class="bd mu">No riders registered yet.</div>')+'</div>'}
+if(tab=="act"){E=await events();R=await myRegs();var ev=E.filter(function(e){return cur(e)&&R.has(e.id)})[0];
+var rides=(await sb.from("rides").select("*").eq("user_id",me.id).order("date",{ascending:false}).limit(40)).data||[];
+if(ev){var L2=(await sb.rpc("get_leaderboard",{p_event:ev.id})).data||[],mk=L2.filter(function(r){return r.user_id==me.id})[0],km=mk?+mk.km:0,pc=Math.min(100,Math.round(km/ev.goal_km*100));h+="<h2>"+esc(ev.title)+'</h2><div class="card"><div class="bd"><b style="font-size:28px">'+km+' km</b> <span class="mu">of '+ev.goal_km+' km ('+pc+'%)</span><div class="bar"><div style="width:'+pc+'%"></div></div></div></div>'}
+else h+='<p class="mu">Register for a current event to see progress.</p>';
+h+='<button class="btn" data-a="sync">Sync from Strava</button><h2>Log a ride manually</h2><div class="card"><div class="bd"><label>Distance (km)<input id="km" type="number" min="1" max="400" inputmode="decimal"></label><label>Date<input id="dt" type="date" max="'+today()+'" value="'+today()+'"></label><div class="row"><span></span><button class="btn f" data-a="add">Save ride</button></div></div></div><h2>Your rides</h2>';
+h+=rides.length?'<div class="card">'+rides.map(function(r){return'<div class="lb"><span class="n">'+fmt(r.date)+'<div class="mu">'+(r.source=="strava"?"🔶 Strava":"Manual")+'</div></span><b>'+r.km+' km</b>'+(r.source=="manual"?'<button class="btn s" data-del="'+r.id+'" aria-label="Delete ride">✕</button>':r.link?'<a href="'+esc(r.link)+'" target="_blank" rel="noopener">View</a>':"")+'</div>'}).join("")+'</div>':'<p class="mu">No rides yet.</p>'}
+if(tab=="gal"){var P=(await sb.from("photos").select("*").order("created_at",{ascending:false}).limit(60)).data||[];
+h+='<h2>Gallery</h2><label class="btn s" style="display:inline-block;margin:0">+ Add photo<input id="ph" type="file" accept="image/*" hidden></label>'+(P.length?'<div class="gal" style="margin-top:12px">'+P.map(function(p){return'<img loading="lazy" alt="Ride photo" src="'+esc(sb.storage.from("gallery").getPublicUrl(p.path).data.publicUrl)+'">'}).join("")+'</div>':'<p class="mu">No photos yet.</p>')}
+if(tab=="admin"&&prof.is_admin){E=await events();var rg=(await sb.from("registrations").select("event_id")).data||[],cn={};rg.forEach(function(x){cn[x.event_id]=(cn[x.event_id]||0)+1});
+h+='<h2>New event</h2><div class="card"><div class="bd"><label>Title<input id="e_t" maxlength="50"></label><label>Banner text<input id="e_g" maxlength="40" placeholder="Ride 300 km in January"></label><label>Start<input id="e_s" type="date"></label><label>End<input id="e_e" type="date"></label><label>Goal (km)<input id="e_k" type="number" value="300"></label><label>Fee (₹)<input id="e_p" type="number" value="499"></label><div class="row"><span></span><button class="btn f" data-a="evsave">Create event</button></div></div></div><h2>Events</h2>'+E.map(function(e){return'<div class="card"><div class="bd"><h3>'+esc(e.title)+'</h3><div class="mu">'+fmt(e.start_date)+' to '+fmt(e.end_date)+' · '+(cn[e.id]||0)+' registered</div><div class="row"><button class="btn s" data-csv="'+e.id+'">Export CSV</button><button class="btn s" data-evdel="'+e.id+'">Delete</button></div></div></div>'}).join("")}
+return h}
+async function render(){
+if(!me){$("app").innerHTML='<div class="login"><div class="logo">🚴</div><h1>PONDY PEDAL PALS</h1><p class="mu">Ride more. Achieve more.</p>'+(loginStep==0?'<label style="text-align:left">Email<input id="em" type="email" autocomplete="email" inputmode="email"></label><p><button class="btn f" data-a="send">Send login code</button></p>':'<p class="mu">We emailed a code to '+esc(loginEmail)+'.</p><label style="text-align:left">Code<input id="cd" inputmode="numeric" maxlength="8"></label><p><button class="btn f" data-a="verify">Sign in</button></p><p><button class="btn s" data-a="back">Use a different email</button></p>')+'</div>';return}
+$("app").innerHTML='<header><button class="ic" data-a="menu" aria-label="Open menu">☰</button><h1>PONDY PEDAL PALS</h1><span style="font-size:26px">🚴</span></header><main id="main"><p class="mu">Loading…</p></main><nav>'+tabs.map(function(t){return'<button data-t="'+t[0]+'" class="'+(tab==t[0]?"on":"")+'"><i>'+t[1]+'</i>'+t[2]+'</button>'}).join("")+'</nav><div class="dr'+(drawer?" open":"")+'" id="dr"><div class="sc" data-a="close"></div><div class="pn">'+drawerHtml()+'</div></div>';
+try{$("main").innerHTML=await view()}catch(e){$("main").innerHTML='<p class="mu">Could not load. Check your connection and try again.</p>'}}
+function drawerHtml(){var n=prof?prof.name:"Rider";return'<div class="card" style="margin:0"><div class="bd"><b>'+esc(n)+'</b><div class="mu">Rider No – '+(prof?prof.rider_no:"")+'</div><div class="mu">'+esc(me.email)+'</div></div></div><label>Display name<input id="dn" maxlength="24" value="'+esc(n)+'"></label><button class="btn s" data-a="name" style="align-self:flex-start">Save name</button><div class="card" style="margin:0"><div class="bd"><b>🔶 Strava</b><p class="mu">'+(prof&&prof.strava_athlete_id?"✅ Connected. Rides sync when you open Activity.":"Connect to count your outdoor rides automatically.")+'</p><button class="btn '+(prof&&prof.strava_athlete_id?"ok":"f")+'" data-a="strava">'+(prof&&prof.strava_athlete_id?"Reconnect":"Connect with Strava")+'</button></div></div>'+(prof&&prof.is_admin?'<button class="btn" data-t="admin">Organizer tools</button>':"")+'<div style="flex:1"></div><button class="btn" data-a="out">Sign out</button><div class="mu" style="text-align:center">version 1.0</div>'}
+async function loadProf(){var r=await sb.from("profiles").select("*").eq("id",me.id).single();prof=r.data}
+async function sync(q){var r=await sb.functions.invoke("strava-sync");var d=r.data;if(r.error||(d&&d.error)){if(!q)toast(d&&d.error=="strava_not_connected"?"Connect Strava from the menu first":"Strava sync failed. Try later.")}else if(!q)toast("Strava synced: "+d.synced+" ride(s) checked")}
+document.addEventListener("click",async function(ev){var t=ev.target.closest("button,.sc");if(!t)return;var d=t.dataset,go=false;
+try{
+if(d.t){tab=d.t;drawer=false;go=true;scrollTo(0,0);if(tab=="act"){await sync(true)}}
+else if(d.a=="menu"){drawer=true;go=true}else if(d.a=="close"){drawer=false;go=true}
+else if(d.a=="send"){var em=$("em").value.trim().toLowerCase();if(!em.includes("@"))return toast("Enter your email");var r=await sb.auth.signInWithOtp({email:em});if(r.error)return toast(r.error.message);loginEmail=em;loginStep=1;go=true}
+else if(d.a=="back"){loginStep=0;go=true}
+else if(d.a=="verify"){var r2=await sb.auth.verifyOtp({email:loginEmail,token:$("cd").value.trim(),type:"email"});if(r2.error)return toast("Wrong or expired code")}
+else if(d.a=="out"){await sb.auth.signOut();drawer=false}
+else if(d.a=="name"){var v=$("dn").value.trim();if(!v)return toast("Enter a name");var r3=await sb.from("profiles").update({name:v.slice(0,24)}).eq("id",me.id);if(r3.error)return toast("Could not save");await loadProf();toast("Name saved");go=true}
+else if(d.a=="strava"){var n=await sb.rpc("create_strava_state");if(n.error)return toast(n.error.message);location.href="https://www.strava.com/oauth/authorize?client_id="+STRAVA_CLIENT_ID+"&redirect_uri="+encodeURIComponent(SUPABASE_URL+"/functions/v1/strava-callback")+"&response_type=code&approval_prompt=auto&scope=read,activity:read&state="+n.data}
+else if(d.a=="sync"){await sync(false);go=true}
+else if(d.reg){var on=!!t.classList.contains("ok");var q=on?sb.from("registrations").delete().eq("user_id",me.id).eq("event_id",d.reg):sb.from("registrations").insert({user_id:me.id,event_id:d.reg});var r4=await q;if(r4.error)return toast(r4.error.message);toast(on?"Registration cancelled":"Registered");go=true}
+else if(d.a=="add"){var km=+$("km").value,dt=$("dt").value;if(!(km>=1&&km<=400))return toast("Distance must be 1 to 400 km");if(!dt||dt>today())return toast("Pick a date that is not in the future");var r5=await sb.from("rides").insert({user_id:me.id,km:Math.round(km*10)/10,date:dt,source:"manual"});if(r5.error)return toast(r5.error.message);toast("Ride saved");go=true}
+else if(d.del){if(confirm("Delete this ride?")){await sb.from("rides").delete().eq("id",d.del);go=true}}
+else if(d.a=="evsave"){var T=$("e_t").value.trim(),S=$("e_s").value,E2=$("e_e").value,K=+$("e_k").value;if(!T||!S||!E2||E2<S||!(K>0))return toast("Add a title, valid dates and a goal");var r6=await sb.from("events").insert({title:T,tagline:$("e_g").value.trim()||null,start_date:S,end_date:E2,goal_km:K,fee:+$("e_p").value||0});if(r6.error)return toast(r6.error.message);toast("Event created");go=true}
+else if(d.evdel){if(confirm("Delete this event and its registrations?")){await sb.from("events").delete().eq("id",d.evdel);go=true}}
+else if(d.csv){var L=(await sb.rpc("get_leaderboard",{p_event:d.csv})).data||[],c="rank,rider_no,name,km\n"+L.map(function(r,i){return(i+1)+","+r.rider_no+',"'+String(r.name).replace(/"/g,'""')+'",'+r.km}).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="standings.csv";a.click()}
+}catch(e){toast("Something went wrong. Try again.")}
+if(go)render()});
+document.addEventListener("change",async function(ev){var t=ev.target;
+if(t.id=="evsel"){evSel=t.value;render()}
+if(t.id=="ph"&&t.files[0]){var f=t.files[0];if(f.size>8e6)return toast("Photo must be under 8 MB");var ext=(f.name.split(".").pop()||"jpg").toLowerCase().slice(0,4),path=me.id+"/"+Date.now()+"."+ext,u=await sb.storage.from("gallery").upload(path,f,{contentType:f.type});if(u.error)return toast("Upload failed");var i=await sb.from("photos").insert({user_id:me.id,path:path});if(i.error)return toast("Upload failed");toast("Photo added");render()}});
+sb.auth.onAuthStateChange(async function(_e,s){me=s?s.user:null;prof=null;if(me){await loadProf();loadStep=0}render()});
+var loadStep=0;
+(async function(){var q=new URLSearchParams(location.search);if(q.has("strava")){toast(q.get("strava")=="1"?"Strava connected":"Strava connection failed");history.replaceState(null,"",location.pathname)}
+var s=await sb.auth.getSession();me=s.data.session?s.data.session.user:null;if(me)await loadProf();render()})();
+</script>
+</body>
+</html>
